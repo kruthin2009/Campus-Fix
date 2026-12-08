@@ -29,7 +29,20 @@ const AUTH_MESSAGES: Record<string, string> = {
   "auth/operation-not-allowed":
     "Email/password sign-in is not enabled in this Firebase project. Enable it in Firebase Authentication → Sign-in method.",
   "auth/unauthorized-domain":
-    "This website is not authorized in Firebase Authentication. Add the current Vercel domain under Authentication → Settings → Authorized domains.",
+    "This website is not authorized in Firebase Authentication. Add the current domain (your Vercel domain, or localhost for local development) under Authentication → Settings → Authorized domains.",
+  "auth/popup-blocked":
+    "Your browser blocked the Google sign-in window. Allow pop-ups for this site and try again.",
+  "auth/popup-closed-by-user": "Google sign-in was cancelled.",
+  "auth/cancelled-popup-request": "Google sign-in was cancelled.",
+  "auth/user-cancelled": "Google sign-in was cancelled.",
+  "auth/account-exists-with-different-credential":
+    "An account with this email already exists using a different sign-in method. Sign in with your email and password instead.",
+  "auth/credential-already-in-use":
+    "This Google account is already linked to a different CampusFix account.",
+  "auth/operation-not-supported-in-this-environment":
+    "Google sign-in isn't supported in this browser. Open CampusFix in Chrome, Safari or Edge, or use email and password.",
+  "auth/web-storage-unsupported":
+    "Your browser is blocking storage that sign-in needs. Enable cookies/site data or use another browser.",
   "auth/quota-exceeded":
     "Firebase Authentication has reached its current quota. Please try again later.",
   "auth/internal-error":

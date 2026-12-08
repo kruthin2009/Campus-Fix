@@ -12,8 +12,8 @@ if (missing.length) {
   process.exit(1);
 }
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
-if (pkg.version !== '2.1.0') {
-  console.error(`Expected package version 2.1.0; found ${pkg.version ?? 'unset'}`);
+if (pkg.version !== '2.2.0') {
+  console.error(`Expected package version 2.2.0; found ${pkg.version ?? 'unset'}`);
   process.exit(1);
 }
 if (!pkg.scripts?.build || !pkg.scripts?.['check:links']) {

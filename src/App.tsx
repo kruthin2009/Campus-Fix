@@ -9,6 +9,7 @@ import { LoginPage } from "./pages/auth/LoginPage";
 import { SignUpPage } from "./pages/auth/SignUpPage";
 import { ForgotPasswordPage } from "./pages/auth/ForgotPasswordPage";
 import { ProfileMissingPage } from "./pages/auth/ProfileMissingPage";
+import { StudentOnboardingPage } from "./pages/auth/StudentOnboardingPage";
 
 import { AdminPortalLayout } from "./pages/admin/AdminPortalLayout";
 import { AdminDashboardPage } from "./pages/admin/AdminDashboardPage";
@@ -84,6 +85,7 @@ function AppRoutes() {
       <Route path="/signup" element={<SignUpPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/profile-missing" element={<ProfileMissingPage />} />
+      <Route path="/complete-profile" element={<StudentOnboardingPage />} />
       <Route path="/policies" element={<PoliciesIndexPage />} />
       <Route path="/policies/governance" element={<GovernancePage />} />
       <Route path="/privacy" element={<PolicyPage type="privacy" />} />

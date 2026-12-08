@@ -24,5 +24,29 @@ jobs:
         run: npm ci
       - name: Secret-name scan and production build
         run: npm run build
+      - name: Lint
+        run: npm run lint
+      - name: Unit and component tests
+        run: npm test
       - name: Validate internal routes
         run: npm run check:links
+
+  security-rules:
+    # Runs the Firestore security-rules suite against the local emulator.
+    # Added in V2.2.0; it could not be executed in the environment where it was
+    # written, so it is non-blocking until it has passed once in CI.
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - name: Firestore rules tests (emulator)
+        run: npm run test:rules

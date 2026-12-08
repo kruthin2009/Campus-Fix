@@ -1,4 +1,4 @@
-const CACHE_NAME = "campusfix-shell-v208-no-ai-r1";
+const CACHE_NAME = "campusfix-shell-v220";
 const APP_SHELL = ["/manifest.webmanifest", "/favicon.svg"];
 
 self.addEventListener("install", (event) => {

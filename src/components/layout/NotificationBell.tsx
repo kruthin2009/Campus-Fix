@@ -5,6 +5,7 @@ import {
   markNotificationRead,
   subscribeToUserNotifications,
 } from "../../services/notificationService";
+import { Icon } from "../common/Icon";
 import type { AppNotification } from "../../types/models";
 
 function timeAgo(date: Date): string {
@@ -51,11 +52,14 @@ export function NotificationBell() {
   return (
     <div className="notification-bell" ref={ref}>
       <button
+        type="button"
         className="notification-bell__trigger"
         onClick={() => setOpen((o) => !o)}
         aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ""}`}
+        aria-expanded={open}
+        aria-haspopup="true"
       >
-        🔔
+        <Icon name="bell" size={19} />
         {unreadCount > 0 && (
           <span className="notification-bell__badge">
             {unreadCount > 9 ? "9+" : unreadCount}

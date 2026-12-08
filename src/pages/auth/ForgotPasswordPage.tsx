@@ -26,7 +26,8 @@ export function ForgotPasswordPage() {
   }
 
   return (
-    <div className="auth-screen auth-screen--animated">
+    <main className="auth-screen auth-screen--animated">
+      <Link className="auth-home-link" to="/" aria-label="CampusFix home"><b aria-hidden="true">CF</b><span>CampusFix</span></Link>
       <div className="auth-theme-toggle"><ThemeToggle /></div>
       <div className="auth-card">
         <div className="auth-card__brand">
@@ -70,6 +71,6 @@ export function ForgotPasswordPage() {
           <Link to="/login">Back to Sign In</Link>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

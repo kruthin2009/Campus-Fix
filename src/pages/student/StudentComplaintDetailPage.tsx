@@ -11,6 +11,8 @@ import {
   StarRatingInput,
   StatusBadge,
 } from "../../components/common/Common";
+import { Icon } from "../../components/common/Icon";
+import { StatusTrack } from "../../components/common/StatusTrack";
 import { ReportTimeline } from "../../components/common/ReportTimeline";
 import type { Report } from "../../types/models";
 
@@ -82,20 +84,26 @@ export function StudentComplaintDetailPage() {
 
   return (
     <div>
-      <button className="link-button" onClick={() => navigate(-1)}>
-        ← Back to My Complaints
+      <button type="button" className="link-button sp-back" onClick={() => navigate("/student/complaints")}>
+        <Icon name="arrowLeft" size={16} /> My complaints
       </button>
 
-      <div className="page-header page-header--row">
+      <div className="page-header page-header--row sp-hero">
         <div>
+          <p className="sp-eyebrow"><Icon name="pin" size={14} /> {report.towerName} · Room {report.roomNumber}</p>
           <h1>{report.title}</h1>
-          <p className="muted">Complaint ID: {report.id}</p>
+          <p className="muted sp-id">Complaint ID <code>{report.id}</code></p>
         </div>
         <div className="badge-row">
           <StatusBadge status={report.status} />
           <PriorityBadge priority={report.priority} />
         </div>
       </div>
+
+      <section className="card sp-progress" aria-labelledby="progress-heading">
+        <h3 id="progress-heading">Progress</h3>
+        <StatusTrack status={report.status} />
+      </section>
 
       <div className="detail-grid">
         <div className="detail-grid__main">
@@ -126,7 +134,7 @@ export function StudentComplaintDetailPage() {
               </div>
             </dl>
             {report.photoUrl && (
-              <img src={report.photoUrl} alt="Complaint" className="detail-photo" />
+              <img src={report.photoUrl} alt="Photo attached to this complaint" className="detail-photo" loading="lazy" />
             )}
           </section>
 
@@ -137,7 +145,7 @@ export function StudentComplaintDetailPage() {
               {report.resolution.photoUrl && (
                 <img
                   src={report.resolution.photoUrl}
-                  alt="Completion"
+                  alt="Photo recorded when the work was completed"
                   className="detail-photo"
                 />
               )}
@@ -165,6 +173,7 @@ export function StudentComplaintDetailPage() {
                 />
               </label>
               <button
+                type="button"
                 className="btn btn--primary btn--block"
                 disabled={rating === 0 || submitting}
                 onClick={handleSubmitReview}
@@ -182,7 +191,7 @@ export function StudentComplaintDetailPage() {
                 <span>Reason (optional)</span>
                 <textarea rows={3} value={reopenMessage} onChange={(e) => setReopenMessage(e.target.value)} maxLength={500} placeholder="Explain why this complaint needs another review..." />
               </label>
-              <button className="btn btn--primary btn--block" disabled={reopenSubmitting} onClick={handleReopenRequest}>
+              <button type="button" className="btn btn--primary btn--block" disabled={reopenSubmitting} onClick={handleReopenRequest}>
                 {reopenSubmitting ? "Sending request..." : "Request Reopening"}
               </button>
             </section>

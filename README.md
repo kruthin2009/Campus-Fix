@@ -15,6 +15,9 @@ CampusFix is a role-based campus service platform for students, workers and admi
 3. Run `npm ci`.
 4. Run `npm run dev`.
 
+## Sign-in methods
+Email/password and **Continue with Google**. Google users without a profile complete a student onboarding form; administrator and worker accounts are still created only by an administrator. Required Firebase Console steps (authorized domains etc.) are in `GOOGLE_AUTH_SETUP.md`.
+
 ## Release checks
 Run `npm run check:release`, `npm run check:links`, and `npm run build` before deployment.
 
@@ -23,3 +26,6 @@ The frontend is designed for Vercel. Configure the Firebase `VITE_FIREBASE_*` va
 
 ## Service configuration
 This release does not use AI provider keys or AI service endpoints. Complaint categories and priorities are selected by the student and reviewed by administrators. The Worker Portal contains only assigned work, complaint progress, announcements and maintenance schedules.
+
+## V2.2.0
+Black and warm-yellow redesign. See `CHANGELOG.md`, `QA_REPORT.md` and `SETUP_AND_KNOWN_ISSUES.md` for what changed, what was tested and how to run everything locally (including `npm test` and `npm run test:rules`).

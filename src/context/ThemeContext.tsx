@@ -18,7 +18,9 @@ function getInitialTheme(): Theme {
   } catch {
     // Continue with the system preference when browser storage is unavailable.
   }
-  return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  // Dark is the CampusFix signature theme. A visitor's explicit choice (saved
+  // above) always wins; otherwise everyone starts in the premium dark theme.
+  return "dark";
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
@@ -31,7 +33,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     document.documentElement.dataset.theme = theme;
     document.documentElement.style.colorScheme = theme;
 
-    const themeColor = theme === "dark" ? "#101722" : "#f5f7fa";
+    const themeColor = theme === "dark" ? "#0c0b09" : "#f5f1e8";
     const themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     if (themeMeta) themeMeta.content = themeColor;
 

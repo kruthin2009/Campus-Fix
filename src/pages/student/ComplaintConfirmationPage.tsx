@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { getReport } from "../../services/reportService";
 import { ErrorState, LoadingScreen, StatusBadge } from "../../components/common/Common";
+import { Icon } from "../../components/common/Icon";
+import { ReportSteps } from "./TowerSelectPage";
 import type { Report } from "../../types/models";
 
 export function ComplaintConfirmationPage() {
@@ -25,16 +27,17 @@ export function ComplaintConfirmationPage() {
   return (
     <div className="confirmation-screen">
       <div className="confirmation-card">
-        <div className="confirmation-card__icon">✅</div>
-        <h1>Complaint Submitted</h1>
+        <div className="confirmation-card__icon sp-confirm-icon" aria-hidden="true"><Icon name="check" size={30} strokeWidth={2.4} /></div>
+        <h1>Complaint submitted</h1>
         <p className="muted">
-          We've received your complaint and it's now awaiting review.
+          We've received your complaint and it's now awaiting review by administration.
         </p>
+        <ReportSteps current={3} />
 
         <dl className="detail-list detail-list--center">
           <div>
             <dt>Complaint ID</dt>
-            <dd>{report.id}</dd>
+            <dd><code>{report.id}</code></dd>
           </div>
           <div>
             <dt>Tower</dt>
@@ -65,11 +68,11 @@ export function ComplaintConfirmationPage() {
         </dl>
 
         <div className="confirmation-card__actions">
-          <Link to="/student/complaints" className="btn btn--primary">
-            View My Complaints
+          <Link to={`/student/complaints/${report.id}`} className="btn btn--primary">
+            Track this complaint
           </Link>
           <Link to="/student" className="btn btn--secondary">
-            Raise Another Complaint
+            Report another issue
           </Link>
         </div>
       </div>

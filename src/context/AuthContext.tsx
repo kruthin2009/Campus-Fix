@@ -8,6 +8,12 @@ import {
 import type { User } from "firebase/auth";
 import { subscribeToAuthChanges } from "../firebase/auth";
 import { getUserProfile } from "../services/userService";
+import {
+  completeStudentOnboarding,
+  loginWithGoogle,
+  type GoogleLoginResult,
+  type StudentOnboardingInput,
+} from "../services/authService";
 import type { UserProfile } from "../types/models";
 
 interface AuthContextValue {
@@ -18,6 +24,17 @@ interface AuthContextValue {
   // "ready": we have a definitive answer (signed out, or signed in with profile).
   status: "loading" | "ready" | "profile-missing";
   refreshProfile: () => Promise<void>;
+  /**
+   * Opens the Google popup. Session + profile resolution then flow through
+   * the same auth listener as email/password sign-in, so `status` and
+   * `profile` always reflect the real users/{uid} document.
+   */
+  signInWithGoogle: () => Promise<GoogleLoginResult>;
+  /**
+   * Creates a STUDENT profile for the signed-in user if (and only if) none
+   * exists, then reloads the profile. Never overwrites an existing profile.
+   */
+  completeStudentProfile: (input: StudentOnboardingInput) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -65,9 +82,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  async function signInWithGoogle() {
+    return loginWithGoogle();
+  }
+
+  async function completeStudentProfile(input: StudentOnboardingInput) {
+    await completeStudentOnboarding(input);
+    // Whether we created the profile or it already existed, re-read the real
+    // document so the app routes by what is actually stored.
+    await refreshProfile();
+  }
+
   return (
     <AuthContext.Provider
-      value={{ firebaseUser, profile, status, refreshProfile }}
+      value={{
+        firebaseUser,
+        profile,
+        status,
+        refreshProfile,
+        signInWithGoogle,
+        completeStudentProfile,
+      }}
     >
       {children}
     </AuthContext.Provider>

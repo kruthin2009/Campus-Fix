@@ -3,6 +3,7 @@ import { Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { LoadingScreen } from "../components/common/Common";
 import type { UserRole } from "../types/models";
+import { profileMissingRoute } from "../utils/authProviders";
 
 /**
  * Wrap any route that requires the user to be signed in AND hold one of the
@@ -29,7 +30,7 @@ export function ProtectedRoute({
   }
 
   if (status === "profile-missing") {
-    return <Navigate to="/profile-missing" replace />;
+    return <Navigate to={profileMissingRoute(firebaseUser)} replace />;
   }
 
   if (!profile || !allowedRoles.includes(profile.role)) {

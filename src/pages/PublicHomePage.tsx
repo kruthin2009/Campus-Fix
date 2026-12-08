@@ -1,25 +1,113 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { Link } from "react-router-dom";
+import { useState, type CSSProperties, type ReactNode } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { ThemeToggle } from "../components/common/ThemeToggle";
 import { InstallAppButton } from "../components/common/InstallAppButton";
+import { Icon, type IconName } from "../components/common/Icon";
+import { Signature } from "../components/landing/Signature";
+import { APP_VERSION } from "../components/layout/PortalLayout";
 import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
+import { useInView, useScrollSpy } from "../hooks/useInView";
 import { portalHomeForRole } from "../routes/ProtectedRoute";
 import { logout } from "../services/authService";
-import { useToast } from "../context/ToastContext";
+
+import washroomLeak from "../assets/campus/washroom-leak.webp";
+import classroomCeiling from "../assets/campus/classroom-ceiling.webp";
+import pathwayLight from "../assets/campus/pathway-light.webp";
+import kruthinKumar from "../assets/team/kruthin-kumar.webp";
+import aniket from "../assets/team/aniket.webp";
+import yeshaswini from "../assets/team/paruchuri-yeshaswini.webp";
+import omPrakash from "../assets/team/om-prakash.webp";
+
+const SECTIONS = [
+  { id: "top", label: "Home", short: "Home", icon: "home" },
+  { id: "platform", label: "Platform", short: "Platform", icon: "grid" },
+  { id: "how-it-works", label: "How it works", short: "How it works", icon: "steps" },
+  { id: "portals", label: "Portals", short: "Portals", icon: "dashboard" },
+  { id: "team", label: "Team", short: "Team", icon: "team" },
+] as const satisfies readonly { id: string; label: string; short: string; icon: IconName }[];
+
+const SECTION_IDS = SECTIONS.map((s) => s.id);
+const DESKTOP_LINKS = SECTIONS.filter((s) => s.id !== "top");
+const MOBILE_TABS = SECTIONS.filter((s) => s.id !== "portals");
+
+const ISSUES = [
+  { img: washroomLeak, alt: "A student crouching beside a leaking washroom tap", label: "Water & plumbing", title: "Something is leaking?", text: "Pin the exact tower and room, add a photo, and the plumbing team sees what you see." },
+  { img: classroomCeiling, alt: "Two students pointing at a damaged classroom ceiling panel", label: "Classrooms & facilities", title: "Something isn't working?", text: "Broken fittings in shared spaces get a clear owner instead of a hallway conversation." },
+  { img: pathwayLight, alt: "A maintenance worker repairing a pathway light on campus", label: "Campus operations", title: "Work that gets done.", text: "Assigned teams record progress and completion against the original request." },
+];
+
+const FEATURES = [
+  { title: "Report with context", text: "Tower, room, category, description and an optional photo — captured once, in one organised request." },
+  { title: "Know who is responsible", text: "Administrators review each request and assign the right worker or team." },
+  { title: "Follow every update", text: "Status changes, work notes and completion details stay attached to the original complaint." },
+  { title: "Keep the campus informed", text: "Announcements reach students and workers in their own workspaces." },
+];
+
+const STEPS = [
+  { role: "Student", title: "Submit a request", text: "Choose the tower, describe the issue, set a priority and attach a photo if it helps." },
+  { role: "Administration", title: "Review and assign", text: "Administration checks the request and assigns responsibility to a worker or team." },
+  { role: "Operations", title: "Carry out the work", text: "The assigned worker records progress and updates the status as the job moves." },
+  { role: "Completion", title: "Close the loop", text: "The outcome is documented, and the student can review it or ask for it to be reopened." },
+];
+
+const PORTALS = [
+  { role: "Student", title: "Student workspace", text: "Raise complaints, follow live status, read announcements and review completed work." },
+  { role: "Administration", title: "Administrator workspace", text: "Review requests, assign teams, manage towers and departments, publish announcements." },
+  { role: "Operations", title: "Worker workspace", text: "See assigned work, record progress and submit completion details." },
+];
+
+const TEAM = [
+  { name: "Kruthin Kumar", role: "Founder · Team lead & developer", img: kruthinKumar },
+  { name: "Aniket", role: "CampusFix team", img: aniket },
+  { name: "Paruchuri Yeshaswini", role: "CampusFix team", img: yeshaswini },
+  { name: "Om Prakash", role: "CampusFix team", img: omPrakash },
+];
+
+function Reveal({ as: Tag = "div", className = "", children, delay = 0, id }: {
+  as?: "div" | "section" | "article" | "li" | "header";
+  className?: string;
+  children: ReactNode;
+  delay?: number;
+  id?: string;
+}) {
+  const { ref, inView } = useInView<HTMLElement>();
+  return (
+    <Tag
+      id={id}
+      ref={ref as never}
+      className={`cfx-reveal${inView ? " is-in" : ""}${className ? ` ${className}` : ""}`}
+      style={{ "--d": `${delay}ms` } as CSSProperties}
+    >
+      {children}
+    </Tag>
+  );
+}
+
+function SplitLetters({ text, start = 0 }: { text: string; start?: number }) {
+  return (
+    <>
+      {Array.from(text).map((char, i) => (
+        <span key={i} className="cfx-letter" style={{ "--i": start + i } as CSSProperties} aria-hidden="true">{char}</span>
+      ))}
+    </>
+  );
+}
 
 export function PublicHomePage() {
   const { firebaseUser, profile, status } = useAuth();
   const navigate = useNavigate();
   const { showToast } = useToast();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const active = useScrollSpy(SECTION_IDS, "top");
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const portalHref = status === "profile-missing"
     ? "/profile-missing"
     : firebaseUser && profile
       ? portalHomeForRole(profile.role)
       : "/login";
-  const portalLabel = firebaseUser && profile ? "Open my workspace" : "Sign in to CampusFix";
+  const signedIn = Boolean(firebaseUser && profile);
+  const portalLabel = signedIn ? "Open my workspace" : "Sign in to CampusFix";
 
   async function handleSignOut() {
     try {
@@ -32,129 +120,251 @@ export function PublicHomePage() {
   }
 
   return (
-    <main className="public-home v2-home editorial-home">
-      <nav className="public-nav v2-nav campusfix-navbar" aria-label="Main navigation">
-        <Link className="public-brand campusfix-navbar__brand" to="/" aria-label="CampusFix home" onClick={() => setMobileMenuOpen(false)}>
-          <span className="public-brand__mark campusfix-navbar__mark" aria-hidden="true">CF</span>
-          <span className="v2-brand-copy campusfix-navbar__brand-copy">
-            <strong>CampusFix</strong>
-            <small>Campus operations, connected.</small>
-          </span>
-        </Link>
+    <div className="cfx">
+      <a className="cf-skip-link" href="#main">Skip to content</a>
 
-        <div className="campusfix-navbar__desktop">
-          <div className="public-nav__links v2-nav-links campusfix-navbar__links">
-            <a href="#platform">Platform</a>
-            <a href="#how-it-works">How it works</a>
-            <a href="#portals">Portals</a>
-          </div>
-          <div className="campusfix-navbar__actions">
+      {/* ---------- Top navigation ---------- */}
+      <header className="cfx-nav" data-menu={menuOpen ? "open" : "closed"}>
+        <div className="cfx-nav__inner">
+          <a className="cfx-brand" href="#top" aria-label="CampusFix — back to top">
+            <span className="cfx-brand__mark" aria-hidden="true">CF</span>
+            <span className="cfx-brand__word">CampusFix</span>
+          </a>
+
+          <nav className="cfx-nav__links" aria-label="Page sections">
+            {DESKTOP_LINKS.map((s) => (
+              <a key={s.id} href={`#${s.id}`} className={active === s.id ? "is-active" : undefined} aria-current={active === s.id ? "location" : undefined}>
+                {s.label}
+              </a>
+            ))}
+          </nav>
+
+          <div className="cfx-nav__actions">
             <ThemeToggle />
-            <InstallAppButton />
-            {firebaseUser
-              ? <button type="button" className="public-nav__signout campusfix-navbar__signout" onClick={handleSignOut}>Sign out <span aria-hidden="true">↗</span></button>
-              : <Link className="public-nav__login campusfix-navbar__login" to={portalHref}>Sign in <span aria-hidden="true">↗</span></Link>}
+            <span className="cfx-nav__install"><InstallAppButton /></span>
+            {firebaseUser && (
+              <button type="button" className="cfx-btn cfx-btn--ghost cfx-nav__signout" onClick={handleSignOut}>Sign out</button>
+            )}
+            <Link className="cfx-btn cfx-btn--primary cfx-nav__cta" to={portalHref}>
+              <span>{signedIn ? "Workspace" : "Sign in"}</span>
+              <Icon name="arrowUpRight" size={16} />
+            </Link>
+            <button
+              type="button"
+              className="cfx-nav__more"
+              aria-expanded={menuOpen}
+              aria-controls="cfx-more-menu"
+              aria-label={menuOpen ? "Close menu" : "More options"}
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              <Icon name={menuOpen ? "close" : "menu"} size={20} />
+            </button>
           </div>
         </div>
 
-        <div className="campusfix-navbar__mobile-actions">
-          <ThemeToggle />
+        <div id="cfx-more-menu" className="cfx-nav__sheet" hidden={!menuOpen}>
+          <a href="#portals" onClick={() => setMenuOpen(false)}>Portals <Icon name="arrowRight" size={16} /></a>
+          <Link to="/policies" onClick={() => setMenuOpen(false)}>Policy centre <Icon name="arrowRight" size={16} /></Link>
           {firebaseUser
-            ? <button type="button" className="public-nav__signout campusfix-navbar__mobile-signout" onClick={handleSignOut}>Sign out</button>
-            : <Link className="public-nav__login campusfix-navbar__login" to={portalHref}>Sign in</Link>}
-          <button
-            type="button"
-            className={`campusfix-navbar__menu-toggle${mobileMenuOpen ? " is-open" : ""}`}
-            aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
-            aria-expanded={mobileMenuOpen}
-            aria-controls="campusfix-mobile-navigation"
-            onClick={() => setMobileMenuOpen((open) => !open)}
-          >
-            <span /><span />
-          </button>
+            ? <button type="button" onClick={() => { setMenuOpen(false); void handleSignOut(); }}>Sign out <Icon name="signout" size={16} /></button>
+            : <Link to="/signup" onClick={() => setMenuOpen(false)}>Create a student account <Icon name="arrowRight" size={16} /></Link>}
+          <div className="cfx-nav__sheet-install"><InstallAppButton /></div>
         </div>
+      </header>
 
-        <div id="campusfix-mobile-navigation" className={`campusfix-navbar__mobile-menu${mobileMenuOpen ? " is-open" : ""}`} hidden={!mobileMenuOpen}>
-          <a href="#platform" onClick={() => setMobileMenuOpen(false)}>Platform <span>01</span></a>
-          <a href="#how-it-works" onClick={() => setMobileMenuOpen(false)}>How it works <span>02</span></a>
-          <a href="#portals" onClick={() => setMobileMenuOpen(false)}>Portals <span>03</span></a>
-          <div className="campusfix-navbar__mobile-install"><InstallAppButton /></div>
-        </div>
-      </nav>
+      <main id="main">
+        {/* ---------- Hero ---------- */}
+        <section className="cfx-hero" id="top" aria-labelledby="cfx-hero-title">
+          <div className="cfx-hero__meta" aria-hidden="true">
+            <span>Campus service management</span>
+            <span>Report · Assign · Update · Resolve</span>
+          </div>
 
-      <section className="public-hero v2-hero editorial-hero campusfix-hero">
-        <div className="v2-hero-grid" aria-hidden="true" />
-        <div className="public-hero__content v2-hero-copy campusfix-hero__copy">
-          <div className="v2-eyebrow">CAMPUS SERVICE MANAGEMENT</div>
-          <h1>A campus that<br /><em>works better.</em></h1>
-          <p className="public-hero__text">One place to report a campus issue, understand who is responsible, and follow the work through to completion. CampusFix brings students, administrators, and campus teams into one clear process.</p>
-          <div className="v2-hero-actions">
-            <Link className="v2-button v2-button--primary" to={portalHref}>{portalLabel}<span aria-hidden="true">↗</span></Link>
-            <a className="v2-button v2-button--secondary" href="#platform">Explore CampusFix<span aria-hidden="true">↓</span></a>
+          <h1 id="cfx-hero-title" className="cfx-hero__title" aria-label="CampusFix">
+            <span className="cfx-hero__campus"><SplitLetters text="CAMPUS" /></span>
+            <span className="cfx-hero__fix"><SplitLetters text="FIX" start={6} /><span className="cfx-letter cfx-hero__dot" style={{ "--i": 9 } as CSSProperties} aria-hidden="true">.</span></span>
+          </h1>
+
+          <div className="cfx-hero__body">
+            <p className="cfx-hero__lede">
+              <strong>Fix what matters.</strong> Report a campus issue, see who is responsible, and follow the work until it is done.
+            </p>
+            <div className="cfx-hero__actions">
+              <Link className="cfx-btn cfx-btn--primary cfx-btn--lg" to={portalHref}>
+                {portalLabel} <Icon name="arrowUpRight" size={18} />
+              </Link>
+              <a className="cfx-btn cfx-btn--ghost cfx-btn--lg" href="#how-it-works">
+                How it works <Icon name="arrowRight" size={18} className="cfx-rot90" />
+              </a>
+            </div>
           </div>
-          <div className="v2-proof-row"><span><b>✓</b> Easy issue reporting</span><span><b>✓</b> Clear responsibility</span><span><b>✓</b> Visible progress</span></div>
-        </div>
-        <div className="editorial-hero-art campusfix-workflow" aria-label="How CampusFix handles a campus request">
-          <div className="campusfix-workflow-heading">
-            <span className="editorial-art-kicker">A STRAIGHTFORWARD PROCESS</span>
-            <h2>One request. Four clear steps.</h2>
-            <p>From the first report to the work being completed.</p>
+
+          <div className="cfx-dial" aria-hidden="true">
+            <svg viewBox="0 0 200 200">
+              <circle className="cfx-dial__ring" cx="100" cy="100" r="92" />
+              {Array.from({ length: 60 }).map((_, i) => (
+                <line key={i} className={i % 15 === 0 ? "cfx-dial__tick is-major" : "cfx-dial__tick"} x1="100" y1={i % 15 === 0 ? 14 : 10} x2="100" y2="6" transform={`rotate(${i * 6} 100 100)`} />
+              ))}
+              <g className="cfx-dial__hand"><line x1="100" y1="100" x2="100" y2="30" /></g>
+              <circle className="cfx-dial__pin" cx="100" cy="100" r="5" />
+            </svg>
+            <span className="cfx-dial__label cfx-dial__label--n">01 Report</span>
+            <span className="cfx-dial__label cfx-dial__label--e">02 Assign</span>
+            <span className="cfx-dial__label cfx-dial__label--s">03 Update</span>
+            <span className="cfx-dial__label cfx-dial__label--w">04 Resolve</span>
           </div>
-          <ol className="campusfix-workflow-list">
-            <li><span className="campusfix-workflow-number">01</span><div><h3>Report</h3><p>Tell us what needs attention.</p></div></li>
-            <li><span className="campusfix-workflow-number">02</span><div><h3>Assign</h3><p>The right team takes responsibility.</p></div></li>
-            <li><span className="campusfix-workflow-number">03</span><div><h3>Update</h3><p>Progress is recorded as work moves forward.</p></div></li>
-            <li><span className="campusfix-workflow-number">04</span><div><h3>Resolve</h3><p>The completed work is documented.</p></div></li>
+
+          <ol className="cfx-hero__stages" aria-label="The CampusFix process">
+            {["Report", "Assign", "Update", "Resolve"].map((stage, i) => (
+              <li key={stage} style={{ "--i": i } as CSSProperties}><span>0{i + 1}</span>{stage}</li>
+            ))}
           </ol>
-        </div>
-        <div className="v2-hero-bottom"><span>BUILT FOR CAMPUS COMMUNITIES</span><span>REPORT <i>·</i> ASSIGN <i>·</i> UPDATE <i>·</i> RESOLVE</span></div>
-      </section>
+        </section>
 
-      <section className="v2-feature-band editorial-section campusfix-platform" id="platform">
-        <div className="v2-section-intro campusfix-section-intro"><p className="public-kicker">THE CAMPUSFIX PLATFORM</p><h2>Good systems make<br /><em>good work easier.</em></h2><p>Campus services work best when every request has the right details, a responsible team, and a clear record of what happens next.</p></div>
-        <div className="editorial-platform-list campusfix-feature-list">
-          <article><span>01</span><div><h3>Report with context</h3><p>Capture the location, category, description, and optional photo evidence in one organised request.</p></div><b aria-hidden="true">↗</b></article>
-          <article><span>02</span><div><h3>Know who is responsible</h3><p>Give administrators a clear way to review requests and assign the appropriate worker or team.</p></div><b aria-hidden="true">↗</b></article>
-          <article><span>03</span><div><h3>Follow every update</h3><p>Keep status changes, work notes, and completion details connected to the original request.</p></div><b aria-hidden="true">↗</b></article>
-          <article><span>04</span><div><h3>Keep the campus informed</h3><p>Share announcements and important operational information through dedicated workspaces.</p></div><b aria-hidden="true">↗</b></article>
-        </div>
-      </section>
+        {/* ---------- Platform ---------- */}
+        <section className="cfx-section" id="platform" aria-labelledby="platform-title">
+          <Reveal as="header" className="cfx-head">
+            <p className="cfx-kicker">01 / The platform</p>
+            <h2 id="platform-title">Small problems.<br /><em>Clear action.</em></h2>
+            <p className="cfx-head__text">Campus services work best when every request has the right details, a responsible team and a clear record of what happens next.</p>
+          </Reveal>
 
-      <section className="editorial-process-section campusfix-process" id="how-it-works">
-        <div className="editorial-section-heading campusfix-section-heading"><p className="public-kicker">HOW CAMPUSFIX WORKS</p><h2>Simple steps.<br /><em>Visible progress.</em></h2><p>Every request follows a practical path, so people know what has happened and what comes next.</p></div>
-        <div className="editorial-process-grid">
-          <article><span>STEP 01 / STUDENT</span><h3>Submit a request</h3><p>Record the issue, select its campus location, and provide the details the team needs.</p></article>
-          <article><span>STEP 02 / ADMINISTRATION</span><h3>Review and assign</h3><p>Administration checks the request and assigns responsibility to the right worker or team.</p></article>
-          <article><span>STEP 03 / OPERATIONS</span><h3>Carry out the work</h3><p>The assigned worker reviews the task, records progress, and updates its status.</p></article>
-          <article><span>STEP 04 / COMPLETION</span><h3>Close the loop</h3><p>The outcome is recorded so students and relevant teams can refer back to the completed request.</p></article>
-        </div>
-      </section>
+          <div className="cfx-issues">
+            {ISSUES.map((issue, i) => (
+              <Reveal as="article" className="cfx-issue" key={issue.title} delay={i * 110}>
+                <figure>
+                  <img src={issue.img} alt={issue.alt} loading="lazy" decoding="async" width={720} height={724} />
+                  <figcaption>Illustrative scene</figcaption>
+                </figure>
+                <div className="cfx-issue__body">
+                  <p className="cfx-issue__label">0{i + 1} / {issue.label}</p>
+                  <h3>{issue.title}</h3>
+                  <p>{issue.text}</p>
+                </div>
+              </Reveal>
+            ))}
+          </div>
 
-      <section className="v2-roles-section editorial-roles campusfix-roles" id="portals">
-        <div className="v2-roles-heading campusfix-section-intro"><p className="public-kicker">PURPOSE-BUILT WORKSPACES</p><h2>One campus.<br /><em>Every role connected.</em></h2><p>Each person gets a focused workspace, with the tools and information needed to move campus requests forward.</p></div>
-        <div className="editorial-role-list">
-          <Link to="/login"><span>01 / STUDENT</span><div><h3>Student workspace</h3><p>Raise complaints, follow updates, view request history, and review completed work.</p></div><b aria-hidden="true">↗</b></Link>
-          <Link to="/login"><span>02 / ADMINISTRATION</span><div><h3>Administrator workspace</h3><p>Coordinate campus operations, manage teams, review requests, and publish announcements.</p></div><b aria-hidden="true">↗</b></Link>
-          <Link to="/login"><span>03 / OPERATIONS</span><div><h3>Worker workspace</h3><p>Review assigned work, record progress, and submit completion details.</p></div><b aria-hidden="true">↗</b></Link>
-        </div>
-      </section>
+          <ol className="cfx-features">
+            {FEATURES.map((f, i) => (
+              <Reveal as="li" key={f.title} delay={i * 80}>
+                <span className="cfx-features__n">0{i + 1}</span>
+                <div><h3>{f.title}</h3><p>{f.text}</p></div>
+              </Reveal>
+            ))}
+          </ol>
+        </section>
 
-      <section className="editorial-trust-section campusfix-trust">
-        <div><p className="public-kicker">BUILT AROUND ACCOUNTABILITY</p><h2>Clear access.<br /><em>Responsible service.</em></h2><p>CampusFix provides dedicated role-based workspaces and publishes platform policies so users can understand how the service is intended to be used.</p></div>
-        <div className="editorial-policy-links">
-          <Link to="/policies">Policy Center <span>↗</span></Link>
-          <Link to="/privacy">Privacy <span>↗</span></Link>
-          <Link to="/terms">Terms & Conditions <span>↗</span></Link>
-          <Link to="/policies/rules">Platform Rules <span>↗</span></Link>
-        </div>
-      </section>
+        {/* ---------- How it works ---------- */}
+        <section className="cfx-section cfx-section--band" id="how-it-works" aria-labelledby="how-title">
+          <Reveal as="header" className="cfx-head">
+            <p className="cfx-kicker">02 / How it works</p>
+            <h2 id="how-title">Four steps.<br /><em>One clear process.</em></h2>
+            <p className="cfx-head__text">Every request follows the same accountable path, so people always know what has happened and what comes next.</p>
+          </Reveal>
+          <ol className="cfx-steps">
+            {STEPS.map((step, i) => (
+              <Reveal as="li" key={step.title} delay={i * 120}>
+                <span className="cfx-steps__n">0{i + 1}</span>
+                <p className="cfx-steps__role">{step.role}</p>
+                <h3>{step.title}</h3>
+                <p>{step.text}</p>
+              </Reveal>
+            ))}
+          </ol>
+        </section>
 
-      <footer className="v2-footer editorial-footer">
-        <Link className="public-brand" to="/"><span className="public-brand__mark">CF</span><span className="v2-brand-copy"><strong>CampusFix</strong><small>Campus operations, connected.</small></span></Link>
-        <span className="v2-footer-copy">A connected approach to campus service management.</span>
-        <div className="v2-footer-links"><Link to="/policies">Policies</Link><Link to="/privacy">Privacy</Link><Link to="/terms">Terms</Link><Link to="/policies/rules">Rules</Link></div>
-        <small>V2.1.1 · © 2026 CampusFix</small>
+        {/* ---------- Signature ---------- */}
+        <section className="cfx-sig" aria-label="The CampusFix signature">
+          <div className="cfx-sig__rule"><span>The CampusFix signature</span><span>One campus. One connected system.</span></div>
+          <Signature />
+          <div className="cfx-sig__rule"><span>Built for campus life</span><span>Make every issue visible</span></div>
+        </section>
+
+        {/* ---------- Portals ---------- */}
+        <section className="cfx-section" id="portals" aria-labelledby="portals-title">
+          <Reveal as="header" className="cfx-head">
+            <p className="cfx-kicker">03 / Workspaces</p>
+            <h2 id="portals-title">One campus.<br /><em>Every role connected.</em></h2>
+            <p className="cfx-head__text">Each person signs in to a focused workspace with only the tools their role needs. Access is enforced by role on every request.</p>
+          </Reveal>
+          <div className="cfx-portals">
+            {PORTALS.map((p, i) => (
+              <Reveal key={p.title} delay={i * 100}>
+                <Link to={signedIn ? portalHref : "/login"} className="cfx-portal-card">
+                  <p className="cfx-portal-card__role">0{i + 1} / {p.role}</p>
+                  <h3>{p.title}</h3>
+                  <p>{p.text}</p>
+                  <span className="cfx-portal-card__go">{signedIn ? "Open" : "Sign in"} <Icon name="arrowUpRight" size={16} /></span>
+                </Link>
+              </Reveal>
+            ))}
+          </div>
+          <p className="cfx-note">Students can <Link to="/signup">create an account</Link>. Worker and administrator accounts are issued by campus administration.</p>
+        </section>
+
+        {/* ---------- Team ---------- */}
+        <section className="cfx-section" id="team" aria-labelledby="team-title">
+          <Reveal as="header" className="cfx-head">
+            <p className="cfx-kicker">04 / The people behind CampusFix</p>
+            <h2 id="team-title">Built by a team.<br /><em>Made for campus.</em></h2>
+          </Reveal>
+          <ul className="cfx-team">
+            {TEAM.map((m, i) => (
+              <Reveal as="li" key={m.name} delay={i * 110}>
+                <figure className="cfx-person">
+                  <div className="cfx-person__frame">
+                    <img src={m.img} alt={`Portrait of ${m.name}`} loading="lazy" decoding="async" width={640} height={800} />
+                  </div>
+                  <figcaption>
+                    <span className="cfx-person__n">0{i + 1}</span>
+                    <strong>{m.name}</strong>
+                    <small>{m.role}</small>
+                  </figcaption>
+                </figure>
+              </Reveal>
+            ))}
+          </ul>
+        </section>
+
+        {/* ---------- Closing ---------- */}
+        <section className="cfx-section cfx-close" aria-labelledby="close-title">
+          <Reveal className="cfx-close__card">
+            <p className="cfx-kicker">Ready when you are</p>
+            <h2 id="close-title">Seen it? <em>Report it.</em></h2>
+            <p>It takes about a minute. You will be able to follow every update afterwards.</p>
+            <div className="cfx-hero__actions">
+              <Link className="cfx-btn cfx-btn--primary cfx-btn--lg" to={portalHref}>{portalLabel} <Icon name="arrowUpRight" size={18} /></Link>
+              <Link className="cfx-btn cfx-btn--ghost cfx-btn--lg" to="/policies">Policy centre</Link>
+            </div>
+          </Reveal>
+        </section>
+      </main>
+
+      <footer className="cfx-footer">
+        <div className="cfx-footer__brand">
+          <span className="cfx-brand__mark" aria-hidden="true">CF</span>
+          <div><strong>CampusFix</strong><small>Campus operations, connected.</small></div>
+        </div>
+        <nav className="cfx-footer__links" aria-label="Policies">
+          <Link to="/policies">Policies</Link>
+          <Link to="/privacy">Privacy</Link>
+          <Link to="/terms">Terms</Link>
+          <Link to="/policies/rules">Platform rules</Link>
+          <Link to="/accessibility">Accessibility</Link>
+        </nav>
+        <small className="cfx-footer__meta">{APP_VERSION} · © 2026 CampusFix</small>
       </footer>
-    </main>
+
+      {/* ---------- Mobile tab bar (LOCK IN reference) ---------- */}
+      <nav className="cfx-tabbar" aria-label="Page sections">
+        {MOBILE_TABS.map((s) => (
+          <a key={s.id} href={`#${s.id}`} className={active === s.id ? "is-active" : undefined} aria-current={active === s.id ? "location" : undefined}>
+            <Icon name={s.icon} size={21} />
+            <span>{s.short}</span>
+          </a>
+        ))}
+      </nav>
+    </div>
   );
 }

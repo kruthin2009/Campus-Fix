@@ -3,16 +3,21 @@ import { Link, Navigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { loginWithEmail } from "../../services/authService";
 import { portalHomeForRole } from "../../routes/ProtectedRoute";
+import { profileMissingRoute } from "../../utils/authProviders";
+import { GoogleButton } from "../../components/common/GoogleButton";
 import { LoadingScreen } from "../../components/common/Common";
+import { APP_VERSION } from "../../components/layout/PortalLayout";
 import { ThemeToggle } from "../../components/common/ThemeToggle";
 import { useEffect } from "react";
 
 export function LoginPage() {
-  const { firebaseUser, profile, status } = useAuth();
+  const { firebaseUser, profile, status, signInWithGoogle } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [showLoginAnimation, setShowLoginAnimation] = useState(false);
 
   useEffect(() => {
@@ -30,12 +35,35 @@ export function LoginPage() {
   }
 
   if (firebaseUser && status === "profile-missing") {
-    return <Navigate to="/profile-missing" replace />;
+    return <Navigate to={profileMissingRoute(firebaseUser)} replace />;
+  }
+
+  async function handleGoogle() {
+    // Keep this synchronous up to the popup call so browsers don't block it.
+    setError(null);
+    setNotice(null);
+    setGoogleBusy(true);
+    try {
+      const result = await signInWithGoogle();
+      if (result.status === "cancelled") {
+        setNotice("Google sign-in was cancelled. You can try again whenever you're ready.");
+        setGoogleBusy(false);
+        return;
+      }
+      setShowLoginAnimation(true);
+      // As with email sign-in, the AuthContext listener loads users/{uid} and
+      // this component redirects by the STORED role (or to onboarding when
+      // no profile exists). Nothing is written to Firestore here.
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to sign in with Google.");
+      setGoogleBusy(false);
+    }
   }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
+    setNotice(null);
     setSubmitting(true);
     try {
       await loginWithEmail(email, password);
@@ -49,7 +77,8 @@ export function LoginPage() {
   }
 
   return (
-    <div className="auth-screen auth-screen--animated">
+    <main className="auth-screen auth-screen--animated">
+      <Link className="auth-home-link" to="/" aria-label="CampusFix home"><b aria-hidden="true">CF</b><span>CampusFix</span></Link>
       <div className="auth-theme-toggle"><ThemeToggle /></div>
       {showLoginAnimation && (
         <div className="login-transition" aria-live="polite">
@@ -85,6 +114,19 @@ export function LoginPage() {
           Campus Complaint &amp; Maintenance Management
         </p>
 
+        <div className="google-auth">
+          <GoogleButton onClick={handleGoogle} busy={googleBusy} disabled={submitting} />
+          {notice && (
+            <p className="auth-notice" role="status">
+              {notice}
+            </p>
+          )}
+        </div>
+
+        <div className="auth-divider" role="separator" aria-label="or sign in with email">
+          <span>or sign in with email</span>
+        </div>
+
         <form onSubmit={handleSubmit} className="auth-form">
           <label className="field">
             <span>Email</span>
@@ -118,10 +160,10 @@ export function LoginPage() {
           <button
             type="submit"
             className="btn btn--primary btn--block login-submit"
-            disabled={submitting}
+            disabled={submitting || googleBusy}
           >
             <span className="login-submit__shine" />
-            {submitting ? <><span className="button-spinner" /> Signing in...</> : "Sign In →"}
+            {submitting ? <><span className="button-spinner" aria-hidden="true" /> Signing in…</> : "Sign in"}
           </button>
         </form>
 
@@ -136,7 +178,7 @@ export function LoginPage() {
         </p>
 
         <div className="auth-release-bar" aria-label="CampusFix release information">
-          <span className="auth-release-version">V2.1.0</span>
+          <span className="auth-release-version">{APP_VERSION}</span>
           <span>CampusFix · Campus operations release</span>
         </div>
         <nav className="auth-policy-links" aria-label="CampusFix policies and rules">
@@ -147,6 +189,6 @@ export function LoginPage() {
         </nav>
         </div>
       </div>
-    </div>
+    </main>
   );
 }
